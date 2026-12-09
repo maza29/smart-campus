@@ -1,0 +1,29 @@
+[
+  {
+    "id": "u-artem",
+    "email": "artem@university.ru",
+    "password": "artem",
+    "fullName": "Смирнов Артём Алексеевич",
+    "role": "student",
+    "groupName": "ИВТ6-1305",
+    "course": "1 курс"
+  },
+  {
+    "id": "u-valeria",
+    "email": "valeria@university.ru",
+    "password": "valeria",
+    "fullName": "Ковалёва Валерия Евгеньевна",
+    "role": "student",
+    "groupName": "ПИ6-4402",
+    "course": "4 курс"
+  },
+  {
+    "id": "u-maxim",
+    "email": "maxim@university.ru",
+    "password": "maxim",
+    "fullName": "Орлов Максим Олегович",
+    "role": "student",
+    "groupName": "ПМИ6-3301",
+    "course": "3 курс"
+  }
+]
