@@ -1,30 +1,53 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:smart_campus/main.dart';
+import 'package:smart_campus/features/auth/data/repositories/mock_auth_repository.dart';
+import 'package:smart_campus/features/auth/domain/entities/auth_session.dart';
+import 'package:smart_campus/features/auth/domain/usecases/login_usecase.dart';
+import 'package:smart_campus/features/auth/presentation/pages/login_page.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MaterialApp());
+  group('SmartCampus Auth & LoginPage tests', () {
+    test('LoginUseCase отклоняет вход без согласия 152-ФЗ', () async {
+      final useCase = LoginUseCase(MockAuthRepository());
+      final result = await useCase(
+        email: 'artem@university.ru',
+        password: 'artem',
+        consentAccepted: false,
+      );
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+      expect(result, isA<AuthFailure>());
+      expect(
+        (result as AuthFailure).message,
+        contains('152-ФЗ'),
+      );
+    });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+    test('LoginUseCase успешно авторизует валидного пользователя', () async {
+      final useCase = LoginUseCase(MockAuthRepository());
+      final result = await useCase(
+        email: 'artem@university.ru',
+        password: 'artem',
+        consentAccepted: true,
+      );
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+      expect(result, isA<AuthSuccess>());
+      final user = (result as AuthSuccess).user;
+      expect(user.groupName, 'ИВТ6-1305');
+    });
+
+    testWidgets('LoginPage отображает поля входа и кнопку Войти',
+            (WidgetTester tester) async {
+          final useCase = LoginUseCase(MockAuthRepository());
+
+          await tester.pumpWidget(
+            MaterialApp(
+              home: LoginPage(loginUseCase: useCase),
+            ),
+          );
+
+          expect(find.text('SmartCampus'), findsOneWidget);
+          expect(find.text('Вход в экосистему университета'), findsOneWidget);
+          expect(find.text('Войти'), findsOneWidget);
+        });
   });
 }
