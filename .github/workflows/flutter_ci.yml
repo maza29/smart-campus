@@ -1,0 +1,64 @@
+name: SmartCampus CI/CD
+
+on:
+  pull_request:
+    branches: [ main, develop ]
+  push:
+    branches: [ main, develop ]
+
+jobs:
+  analyze-and-test:
+    name: Analyze & Unit/Widget Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run static analysis
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+  build-and-deploy-test:
+    name: Build APK & Deploy to Test Stage
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK artifact (test build)
+        uses: actions/upload-artifact@v4
+        with:
+          name: smartcampus-test-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Deploy to test environment (simulated)
+        run: |
+          echo "Deploying SmartCampus test build to staging/test server..."
+          echo "Target environment: test-campus"
+          echo "Artifact ready: build/app/outputs/flutter-apk/app-release.apk"
