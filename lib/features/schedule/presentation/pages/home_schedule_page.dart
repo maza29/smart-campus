@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import '../../../../core/reminder_service.dart';
 import '../../../auth/domain/entities/auth_session.dart';
 import '../../../auth/domain/usecases/login_usecase.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../booking/domain/usecases/book_slot_usecase.dart';
+import '../../../booking/domain/usecases/cancel_booking_usecase.dart';
 import '../../../booking/domain/usecases/get_booking_slots_usecase.dart';
 import '../../../booking/presentation/pages/booking_page.dart';
+import '../../../campus_map/presentation/campus_map_page.dart';
+import 'vyatsu_schedule_page.dart';
 import '../../../qr_pass/domain/usecases/generate_qr_pass_usecase.dart';
 import '../../../qr_pass/presentation/pages/qr_pass_page.dart';
 import '../../domain/entities/lesson_item.dart';
@@ -18,576 +22,36 @@ class HomeSchedulePage extends StatefulWidget {
   final GenerateQrPassUseCase generateQrPassUseCase;
   final GetBookingSlotsUseCase getBookingSlotsUseCase;
   final BookSlotUseCase bookSlotUseCase;
+  final CancelBookingUseCase cancelBookingUseCase;
   final LoginUseCase loginUseCase;
 
-  const HomeSchedulePage({
-    super.key,
-    required this.user,
-    required this.getScheduleUseCase,
-    required this.reportScheduleErrorUseCase,
-    required this.generateQrPassUseCase,
-    required this.getBookingSlotsUseCase,
-    required this.bookSlotUseCase,
-    required this.loginUseCase,
-  });
+  const HomeScheduleçN;¶‰ËkºwµçbVÇ6Rââå°¢–b†ÆÅFöF”f–æ—6†VB’ââå°¢6öçF–æW"€¢FF–æs¢6öç7BVFvT–ç6WG2æÆÂƒ"’À¢FV6÷&F–öã¢&÷„FV6÷&F–öâ€¢6öÆ÷#¢6öç7B6öÆ÷"ƒ„ddSc$dR’À¢&÷&FW%&F—W3¢&÷&FW%&F—W2æ6—&7VÆ"ƒ’À¢&÷&FW#¢&÷&FW"æÆÂ†6öÆ÷#¢6öç7B6öÆ÷"ƒ„dc#ƒD3r’’À¢’À¢6†–ÆC¢6öç7BFW‡B€¢}	İ]=íMİòı²=mRıí½‚ârÀ¢7G–ÆS¢FW‡E7G–ÆR€¢föçEvV–v‡C¢föçEvV–v‡BçscÀ¢6öÆ÷#¢6öÆ÷"ƒ„dc3DdR’À¢’À¢’À¢’À¢6öç7B6—¦VD&÷‚††V–v‡C¢B’À¢ÒÀ¢–b‡&–Ö'”ÆW76öâÒçVÆÂ’ââå°¢6öç7BFW‡B€¢}
+	]	
+}	
+ò
+	½	]	M
+=
+í
+	
+ò	ı	
+	rÀ¢7G–ÆS¢FW‡E7G–ÆR€¢föçE6—¦S¢"À¢föçEvV–v‡C¢föçEvV–v‡Bæ&öÆBÀ¢6öÆ÷#¢6öÆ÷"ƒ„dc3c”’À¢’À¢’À¢6öç7B6—¦VD&÷‚††V–v‡C¢‚’À¢õ&–Ö'”ÆW76öä6&B€¢ÆW76öã¢&–Ö'”ÆW76öâÀ¢öäÖ&W76VC¢‚’Óà¢ö÷Vä6×W4Ö‡&–Ö'”ÆW76öâæ'V–ÆF–ær’À¢öäW'&÷%&W76VC¢‚’Óà¢ö÷Vå&W÷'DW'&÷$F–Æör‡&–Ö'”ÆW76öâ’À¢’À¢6öç7B6—¦VD&÷‚††V–v‡C¢b’À¢ÒÀ¢FW‡B€¢ö—56VÆV7FVEFöF¢ò}
+	
+	ı	
+		İ		R	İ	
+	]	=	í	M	İ
+ò‚E÷6VÆV7FVDF’’p¢¢}
+	
+	ı	
+		İ		R	İ	E÷6VÆV7FVDF’rÀ¢7G–ÆS¢6öç7BFW‡E7G–ÆR€¢föçE6—¦S¢"À¢föçEvV–v‡C¢föçEvV–v‡Bæ&öÆBÀ¢6öÆ÷#¢6öÆ÷"ƒ„dc3c”’À¢’À¢’À¢6öç7B6—¦VD&÷‚††V–v‡C¢‚’À¢ââç6V6öæF'”ÆW76öç2æÖ€¢†—FVÒ’ÓâFF–ær€¢FF–æs¢6öç7BVFvT–ç6WG2æöæÇ’†&÷GFöÓ¢‚’À¢6†–ÆC¢6&B€¢6öÆ÷#¢6öÆ÷'2çv†—FRÀ¢6†–ÆC¢Æ—7EF–ÆR€¢F—FÆS¢FW‡B€¢—FVÒç7V&¦V7BÀ¢7G–ÆS¢6öç7BFW‡E7G–ÆR€¢föçEvV–v‡C¢föçEvV–v‡BçscÀ¢’À¢’À¢7V'F—FÆS¢FW‡B€¢rG¶—FVÒçF–ÖU&ævWÒ(
+"G¶—FVÒæÆW76öåG—WÕÆâp¢rG¶—FVÒæ'V–ÆF–æwÒÂG¶—FVÒç&öö×Ò(
+"G¶—FVÒçFV6†W'ÒrÀ¢’À¢—5F‡&VTÆ–æS¢G'VRÀ¢G&–Æ–æs¢–6öä'WGFöâ€¢–6öã¢6öç7B–6öâ„–6öç2çv&æ–æuöÖ&W%ö÷WFÆ–æVB’À¢FööÇF—¢}	í­rÀ¢öå&W76VC¢‚’Óâö÷Vå&W÷'DW'&÷$F–Æör†—FVÒ’À¢’À¢’À¢’À¢’À¢’À¢ÒÀ¢6öç7B6—¦VD&÷‚††V–v‡C¢#’À¢6öç7BFW‡B€¢}	
+½
+
+-
 
-  @override
-  State<HomeSchedulePage> createState() => _HomeSchedulePageState();
-}
-
-class _HomeSchedulePageState extends State<HomeSchedulePage> {
-  static const List<String> _days = ['ĞŸĞ½', 'Ğ’Ñ‚', 'Ğ¡Ñ€', 'Ğ§Ñ‚', 'ĞŸÑ‚', 'Ğ¡Ğ±'];
-
-  late String _selectedDay;
-  bool _isLoading = true;
-  ScheduleSnapshot? _snapshot;
-  String? _fatalError;
-
-  @override
-  void initState() {
-    super.initState();
-    _selectedDay = _todayDayCode();
-    _loadSchedule();
-  }
-
-  String _todayDayCode() {
-    final weekday = DateTime.now().weekday;
-    if (weekday >= 1 && weekday <= 6) {
-      return _days[weekday - 1];
-    }
-    return 'ĞŸĞ½';
-  }
-
-  bool get _isSelectedToday => _selectedDay == _todayDayCode();
-
-  int _parseMinutes(String hhmm) {
-    final parts = hhmm.trim().split(':');
-    if (parts.length != 2) return 0;
-    final h = int.tryParse(parts[0]) ?? 0;
-    final m = int.tryParse(parts[1]) ?? 0;
-    return h * 60 + m;
-  }
-
-  (int startMin, int endMin)? _lessonRangeMinutes(String timeRange) {
-    final normalized = timeRange.replaceAll('â€”', '-').replaceAll('â€“', '-');
-    final parts = normalized.split('-');
-    if (parts.length != 2) return null;
-    return (_parseMinutes(parts[0]), _parseMinutes(parts[1]));
-  }
-
-  bool _isLessonFinished(LessonItem lesson, DateTime now) {
-    final range = _lessonRangeMinutes(lesson.timeRange);
-    if (range == null) return false;
-    final nowMin = now.hour * 60 + now.minute;
-    return nowMin >= range.$2;
-  }
-
-  Future<void> _loadSchedule() async {
-    setState(() {
-      _isLoading = true;
-      _fatalError = null;
-    });
-
-    try {
-      final snapshot = await widget.getScheduleUseCase(
-        groupName: widget.user.groupName,
-        dayOfWeek: _selectedDay,
-      );
-      if (!mounted) return;
-      setState(() {
-        _snapshot = snapshot;
-        _isLoading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _fatalError = 'Ğ¡ĞµÑ€Ğ²Ğ¸Ñ Ğ²Ñ€ĞµĞ¼ĞµĞ½Ğ½Ğ¾ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½';
-        _isLoading = false;
-      });
-    }
-  }
-
-  String _formatTime(DateTime dt) {
-    final hh = dt.hour.toString().padLeft(2, '0');
-    final mm = dt.minute.toString().padLeft(2, '0');
-    return '$hh:$mm';
-  }
-
-  void _openStub(String title, String description) {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
-        content: Text(description),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Ğ—Ğ°ĞºÑ€Ñ‹Ñ‚ÑŒ'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _openReportErrorDialog(LessonItem lesson) async {
-    final controller = TextEditingController();
-    final sent = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        bool sending = false;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            return AlertDialog(
-              title: const Text('Ğ¡Ğ¾Ğ¾Ğ±Ñ‰Ğ¸Ñ‚ÑŒ Ğ¾Ğ± Ğ¾ÑˆĞ¸Ğ±ĞºĞµ'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${lesson.subject} (${lesson.timeRange})',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: controller,
-                    maxLines: 3,
-                    decoration: const InputDecoration(
-                      hintText: 'ĞĞ°Ğ¿Ñ€Ğ¸Ğ¼ĞµÑ€: Ğ½ĞµĞ²ĞµÑ€Ğ½Ğ°Ñ Ğ°ÑƒĞ´Ğ¸Ñ‚Ğ¾Ñ€Ğ¸Ñ Ğ¸Ğ»Ğ¸ Ğ¿Ñ€ĞµĞ¿Ğ¾Ğ´Ğ°Ğ²Ğ°Ñ‚ĞµĞ»ÑŒ',
-                      border: OutlineInputBorder(),
-                    ),
-                  ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: sending
-                      ? null
-                      : () => Navigator.of(dialogContext).pop(false),
-                  child: const Text('ĞÑ‚Ğ¼ĞµĞ½Ğ°'),
-                ),
-                FilledButton(
-                  onPressed: sending
-                      ? null
-                      : () async {
-                    setDialogState(() => sending = true);
-                    final ok = await widget.reportScheduleErrorUseCase(
-                      lessonId: lesson.id,
-                      comment: controller.text,
-                    );
-                    if (!dialogContext.mounted) return;
-                    Navigator.of(dialogContext).pop(ok);
-                  },
-                  child: const Text('ĞÑ‚Ğ¿Ñ€Ğ°Ğ²Ğ¸Ñ‚ÑŒ'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    controller.dispose();
-
-    if (!mounted) return;
-    if (sent == true) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('ĞĞ±Ñ€Ğ°Ñ‰ĞµĞ½Ğ¸Ğµ Ğ¾Ğ± Ğ¾ÑˆĞ¸Ğ±ĞºĞµ Ğ¾Ñ‚Ğ¿Ñ€Ğ°Ğ²Ğ»ĞµĞ½Ğ¾ Ğ² ÑƒÑ‡ĞµĞ±Ğ½ÑƒÑ Ñ‡Ğ°ÑÑ‚ÑŒ'),
-        ),
-      );
-    }
-  }
-
-  void _logout() {
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => LoginPage(
-          loginUseCase: widget.loginUseCase,
-          onLoggedIn: (user) => HomeSchedulePage(
-            user: user,
-            getScheduleUseCase: widget.getScheduleUseCase,
-            reportScheduleErrorUseCase: widget.reportScheduleErrorUseCase,
-            generateQrPassUseCase: widget.generateQrPassUseCase,
-            getBookingSlotsUseCase: widget.getBookingSlotsUseCase,
-            bookSlotUseCase: widget.bookSlotUseCase,
-            loginUseCase: widget.loginUseCase,
-          ),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final lessons = _snapshot?.lessons ?? const <LessonItem>[];
-    final now = DateTime.now();
-
-    final activeOrUpcoming = _isSelectedToday
-        ? lessons.where((l) => !_isLessonFinished(l, now)).toList()
-        : lessons;
-    final allTodayFinished =
-        _isSelectedToday && lessons.isNotEmpty && activeOrUpcoming.isEmpty;
-
-    final primaryLesson =
-    _isSelectedToday && activeOrUpcoming.isNotEmpty
-        ? activeOrUpcoming.first
-        : null;
-    final secondaryLessons = _isSelectedToday
-        ? (primaryLesson != null ? activeOrUpcoming.skip(1).toList() : lessons)
-        : lessons;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('SmartCampus â€” Ğ Ğ°ÑĞ¿Ğ¸ÑĞ°Ğ½Ğ¸Ğµ'),
-        actions: [
-          IconButton(
-            onPressed: _logout,
-            tooltip: 'Ğ’Ñ‹Ğ¹Ñ‚Ğ¸',
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      body: RefreshIndicator(
-        onRefresh: _loadSchedule,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            return SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  minHeight: constraints.maxHeight - 32,
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.user.fullName,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .titleMedium
-                                    ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0C4A6E),
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Ğ“Ñ€ÑƒĞ¿Ğ¿Ğ°: ${widget.user.groupName} â€¢ ${widget.user.course}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  color: Color(0xFF0369A1),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => QrPassPage(
-                                  generateQrPassUseCase:
-                                  widget.generateQrPassUseCase,
-                                  userId: widget.user.id,
-                                  holderName: widget.user.fullName,
-                                  holderStatus:
-                                  'Ğ¡Ñ‚ÑƒĞ´ĞµĞ½Ñ‚ â€¢ ${widget.user.course} (${widget.user.groupName})',
-                                ),
-                              ),
-                            );
-                          },
-                          icon: const Icon(Icons.qr_code_2, size: 18),
-                          label: const Text('QR-Ğ¿Ñ€Ğ¾Ğ¿ÑƒÑĞº'),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: _days.map((day) {
-                          final isSelected = day == _selectedDay;
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(day),
-                              selected: isSelected,
-                              onSelected: _isLoading
-                                  ? null
-                                  : (_) {
-                                setState(() => _selectedDay = day);
-                                _loadSchedule();
-                              },
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    if (_snapshot != null &&
-                        (_snapshot!.isFromCache ||
-                            _snapshot!.serviceWarning != null)) ...[
-                      const SizedBox(height: 12),
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFE0F2FE),
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFF0284C7)),
-                        ),
-                        child: Text(
-                          '${_snapshot!.serviceWarning ?? 'Ğ¡ĞµÑ€Ğ²Ğ¸Ñ Ğ²Ñ€ĞµĞ¼ĞµĞ½Ğ½Ğ¾ Ğ½ĞµĞ´Ğ¾ÑÑ‚ÑƒĞ¿ĞµĞ½'}. '
-                              'ĞŸĞ¾ĞºĞ°Ğ·Ğ°Ğ½Ñ‹ ÑĞ¾Ñ…Ñ€Ğ°Ğ½ĞµĞ½Ğ½Ñ‹Ğµ Ğ´Ğ°Ğ½Ğ½Ñ‹Ğµ (${_formatTime(_snapshot!.lastUpdated)}).',
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    if (_isLoading)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 48),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
-                    else if (_fatalError != null)
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            children: [
-                              Text(_fatalError!),
-                              const SizedBox(height: 12),
-                              FilledButton(
-                                onPressed: _loadSchedule,
-                                child: const Text('ĞŸĞ¾Ğ²Ñ‚Ğ¾Ñ€Ğ¸Ñ‚ÑŒ'),
-                              ),
-                            ],
-                          ),
-                        ),
-                      )
-                    else if (lessons.isEmpty)
-                        Card(
-                          color: Colors.white,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              'ĞĞ° Ğ²Ñ‹Ğ±Ñ€Ğ°Ğ½Ğ½Ñ‹Ğ¹ Ğ´ĞµĞ½ÑŒ ($_selectedDay) Ğ·Ğ°Ğ½ÑÑ‚Ğ¸Ğ¹ Ğ½ĞµÑ‚.',
-                              style: const TextStyle(color: Color(0xFF0369A1)),
-                            ),
-                          ),
-                        )
-                      else ...[
-                          if (allTodayFinished) ...[
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE0F2FE),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFF0284C7)),
-                              ),
-                              child: const Text(
-                                'ĞĞ° ÑĞµĞ³Ğ¾Ğ´Ğ½Ñ Ğ¿Ğ°Ñ€Ñ‹ ÑƒĞ¶Ğµ Ğ¿Ñ€Ğ¾ÑˆĞ»Ğ¸.',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0C4A6E),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-                          if (primaryLesson != null) ...[
-                            const Text(
-                              'Ğ¡Ğ•Ğ™Ğ§ĞĞ¡ / Ğ¡Ğ›Ğ•Ğ”Ğ£Ğ®Ğ©ĞĞ¯ ĞŸĞĞ Ğ',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF0369A1),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            _PrimaryLessonCard(
-                              lesson: primaryLesson,
-                              onMapPressed: () => _openStub(
-                                'ĞšĞ°Ñ€Ñ‚Ğ° ĞºĞ°Ğ¼Ğ¿ÑƒÑĞ° (Ğ·Ğ°Ğ³Ğ»ÑƒÑˆĞºĞ°)',
-                                'ĞŸĞµÑ€ĞµÑ…Ğ¾Ğ´ Ğº Ñ‚Ğ¾Ñ‡ĞºĞµ: ${primaryLesson.building}, ${primaryLesson.room}.',
-                              ),
-                              onErrorPressed: () =>
-                                  _openReportErrorDialog(primaryLesson),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                          Text(
-                            _isSelectedToday
-                                ? 'Ğ ĞĞ¡ĞŸĞ˜Ğ¡ĞĞĞ˜Ğ• ĞĞ Ğ¡Ğ•Ğ“ĞĞ”ĞĞ¯ ($_selectedDay)'
-                                : 'Ğ ĞĞ¡ĞŸĞ˜Ğ¡ĞĞĞ˜Ğ• ĞĞ $_selectedDay',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0369A1),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          ...secondaryLessons.map(
-                                (item) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Card(
-                                color: Colors.white,
-                                child: ListTile(
-                                  title: Text(
-                                    item.subject,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    '${item.timeRange} â€¢ ${item.lessonType}\n'
-                                        '${item.building}, ${item.room} â€¢ ${item.teacher}',
-                                  ),
-                                  isThreeLine: true,
-                                  trailing: IconButton(
-                                    icon: const Icon(Icons.warning_amber_outlined),
-                                    tooltip: 'ĞÑˆĞ¸Ğ±ĞºĞ°',
-                                    onPressed: () => _openReportErrorDialog(item),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Ğ‘Ğ«Ğ¡Ğ¢Ğ Ğ«Ğ• Ğ”Ğ•Ğ™Ğ¡Ğ¢Ğ’Ğ˜Ğ¯',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Color(0xFF0369A1),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 48,
-                            child: FilledButton.tonal(
-                              onPressed: () => _openStub(
-                                'Ğ—Ğ°Ñ‡ĞµÑ‚ĞºĞ° (Ğ·Ğ°Ğ³Ğ»ÑƒÑˆĞºĞ°)',
-                                'Ğ Ğ°Ğ·Ğ´ĞµĞ» ÑĞ»ĞµĞºÑ‚Ñ€Ğ¾Ğ½Ğ½Ğ¾Ğ¹ Ğ·Ğ°Ñ‡ĞµÑ‚ĞºĞ¸ Ğ±ÑƒĞ´ĞµÑ‚ Ğ¿Ğ¾Ğ´ĞºĞ»ÑÑ‡ĞµĞ½ ÑĞ»ĞµĞ´ÑƒÑÑ‰Ğ¸Ğ¼ ÑÑ‚Ğ°Ğ¿Ğ¾Ğ¼.',
-                              ),
-                              child: const Text('Ğ—Ğ°Ñ‡ĞµÑ‚ĞºĞ°'),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: SizedBox(
-                            height: 48,
-                            child: FilledButton(
-                              onPressed: () {
-                                Navigator.of(context).push(
-                                  MaterialPageRoute<void>(
-                                    builder: (_) => BookingPage(
-                                      getSlotsUseCase:
-                                      widget.getBookingSlotsUseCase,
-                                      bookSlotUseCase: widget.bookSlotUseCase,
-                                      userId: widget.user.id,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: const Text('Ğ‘Ñ€Ğ¾Ğ½ÑŒ Ğ¼ĞµÑÑ‚'),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-class _PrimaryLessonCard extends StatelessWidget {
-  final LessonItem lesson;
-  final VoidCallback onMapPressed;
-  final VoidCallback onErrorPressed;
-
-  const _PrimaryLessonCard({
-    required this.lesson,
-    required this.onMapPressed,
-    required this.onErrorPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: Colors.white,
-      elevation: 1,
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  lesson.timeRange,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Chip(
-                  label: Text(lesson.lessonType),
-                  visualDensity: VisualDensity.compact,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              lesson.subject,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text('${lesson.building}, ${lesson.room} â€¢ ${lesson.teacher}'),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: onMapPressed,
-                    icon: const Icon(Icons.location_on_outlined),
-                    label: const Text('ĞĞ° ĞºĞ°Ñ€Ñ‚Ğµ'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: onErrorPressed,
-                    icon: const Icon(Icons.warning_amber_outlined),
-                    label: const Text('ĞÑˆĞ¸Ğ±ĞºĞ°'),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+½	R	M	]	
+
+-	-	
+òrÀ¢7G–ÆS¢FW‡E7G–ÆR€¢föçE6—¦S¢"À¢föçEvV–v‡C¢föçEvV–v‡Bæ&öÆBÀ¢6öÆ÷#¢6öÆ÷"ƒ„dc3c”’À¢’À¢’À¢6öç7B6—¦VD&÷‚††V–v‡C¢‚’À¢&÷r€¢6†–ÆG&Vã¢°¢W‡æFVB€¢6†–ÆC¢6—¦VD&÷‚€¢†V–v‡C¢C‚À¢6†–ÆC¢f–ÆÆVD'WGFöâçFöæÂ€¢öå&W76VC¢‚’Óâö÷Vå7GV"€¢}	}}]-­}=½=­’rÀ¢}
+}M]²İ½]­-íİİí’}}]-­‚=M]"ıíM­½í}]Ò½]M=íÂİ-ıíÂârÀ¢’À¢6†–ÆC¢6öç7BFW‡B‚}	}}]-­r’À¢’À¢’À¢’À¢6öç7B6—¦VD&÷‚‡v–GFƒ¢’À¢W‡æFVB€¢6†–ÆC¢6—¦VD&÷‚€¢†V–v‡C¢C‚À¢6†–ÆC¢f–ÆÆVD'WGFöâ€¢öå&W76VC¢‚’°¢æf–vF÷"æöb†6öçFW‡B’çW6‚€¢ÖFW&–ÅvU&÷WFSÇfö–Câ€¢'V–ÆFW#¢…ò’Óâ&öö¶–æuvR€¢vWE6Æ÷G5W6T66S ¢v–FvWBævWD&öö¶–æu6Æ÷G5W6T66RÀ¢&ööµ6Æ÷EW6T66S¢v–FvWBæ&ööµ6Æ÷EW6T66RÀ¢6æ6VÄ&öö¶–æuW6T66S ¢v–FvWBæ6æ6VÄ&öö¶–æuW6T66RÀ¢W6W$–C¢v–FvWBçW6W"æ–BÀ¢’À¢’À¢“°¢ÒÀ¢6†–ÆC¢6öç7BFW‡B‚}	íİÂÍ]"r’À¢’À¢’À¢’À¢ÒÀ¢’À¢ÒÀ¢’À¢’À¢“°¢ÒÀ¢’À¢’À¢“°¢Ğ§Ğ ¦6Æ72õ&–Ö'”ÆW76öä6&BW‡FVæG27FFVÆW75v–FvWB°¢f–æÂÆW76öä—FVÒÆW76öã°¢f–æÂfö–D6ÆÆ&6²öäÖ&W76VC°¢f–æÂfö–D6ÆÆ&6²öäW'&÷%&W76VC° ¢6öç7Bõ&–Ö'”ÆW76öä6&B‡°¢&WV—&VBF†—2æÆW76öâÀ¢&WV—&VBF†—2æöäÖ&W76VBÀ¢&WV—&VBF†—2æöäW'&÷%&W76VBÀ¢Ò“° ¢÷fW'&–FP¢v–FvWB'V–ÆB„'V–ÆD6öçFW‡B6öçFW‡B’°¢&WGW&â6&B€¢6öÆ÷#¢6öÆ÷'2çv†—FRÀ¢VÆWfF–öã¢À¢6†–ÆC¢FF–ær€¢FF–æs¢6öç7BVFvT–ç6WG2æÆÂƒb’À¢6†–ÆC¢6öÇVÖâ€¢7&÷74†—4Æ–væÖVçC¢7&÷74†—4Æ–væÖVçBç7F'BÀ¢6†–ÆG&Vã¢°¢&÷r€¢Ö–ä†—4Æ–væÖVçC¢Ö–ä†—4Æ–væÖVçBç76T&WGvVVâÀ¢6†–ÆG&Vã¢°¢FW‡B€¢ÆW76öâçF–ÖU&ævRÀ¢7G–ÆS¢F†VÖRæöb†6öçFW‡B’çFW‡EF†VÖRçF—FÆTÖVF—VÓòæ6÷•v—F‚€¢föçEvV–v‡C¢föçEvV–v‡Bæ&öÆBÀ¢’À¢’À¢6†—€¢Æ&VÃ¢FW‡B†ÆW76öâæÆW76öåG—R’À¢f—7VÄFVç6—G“¢f—7VÄFVç6—G’æ6ö×7BÀ¢’À¢ÒÀ¢’À¢6öç7B6—¦VD&÷‚††V–v‡C¢b’À¢FW‡B€¢ÆW76öâç7V&¦V7BÀ¢7G–ÆS¢F†VÖRæöb†6öçFW‡B’çFW‡EF†VÖRçF—FÆTÖVF—VÓòæ6÷•v—F‚€¢föçEvV–v‡C¢föçEvV–v‡Bæ&öÆBÀ¢’À¢’À¢6öç7B6—¦VD&÷‚††V–v‡C¢B’À¢FW‡B‚rG¶ÆW76öâæ'V–ÆF–æwÒÂG¶ÆW76öâç&öö×Ò(
+"G¶ÆW76öâçFV6†W'Òr’À¢6öç7B6—¦VD&÷‚††V–v‡C¢"’À¢&÷r€¢6†–ÆG&Vã¢°¢W‡æFVB€¢6†–ÆC¢f–ÆÆVD'WGFöâæ–6öâ€¢öå&W76VC¢öäÖ&W76VBÀ¢–6öã¢6öç7B–6öâ„–6öç2æÆö6F–öåööåö÷WFÆ–æVB’À¢Æ&VÃ¢6öç7BFW‡B‚}	İ­-Rr’À¢’À¢’À¢6öç7B6—¦VD&÷‚‡v–GFƒ¢‚’À¢W‡æFVB€¢6†–ÆC¢÷WFÆ–æVD'WGFöâæ–6öâ€¢öå&W76VC¢öäW'&÷%&W76VBÀ¢–6öã¢6öç7B–6öâ„–6öç2çv&æ–æuöÖ&W%ö÷WFÆ–æVB’À¢Æ&VÃ¢6öç7BFW‡B‚}	í­r’À¢’À¢’À¢ÒÀ¢’À¢ÒÀ¢’À¢’À¢“°¢Ğ§Ğ 

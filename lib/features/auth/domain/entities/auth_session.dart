@@ -5,6 +5,7 @@ class AuthUser {
   final String role;
   final String groupName;
   final String course;
+  final String sessionToken;
 
   const AuthUser({
     required this.id,
@@ -13,6 +14,7 @@ class AuthUser {
     required this.role,
     required this.groupName,
     required this.course,
+    this.sessionToken = '',
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,8 @@ class AuthUser {
       role: json['role'] as String,
       groupName: json['groupName'] as String,
       course: json['course'] as String,
+      sessionToken:
+          json['token'] as String? ?? json['sessionToken'] as String? ?? '',
     );
   }
 }
