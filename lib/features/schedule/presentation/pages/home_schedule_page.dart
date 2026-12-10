@@ -244,6 +244,7 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
             generateQrPassUseCase: widget.generateQrPassUseCase,
             getBookingSlotsUseCase: widget.getBookingSlotsUseCase,
             bookSlotUseCase: widget.bookSlotUseCase,
+            cancelBookingUseCase: widget.cancelBookingUseCase,
             loginUseCase: widget.loginUseCase,
           ),
         ),
