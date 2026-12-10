@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import '../../../../core/reminder_service.dart';
 import '../../../auth/domain/entities/auth_session.dart';
 import '../../../auth/domain/usecases/login_usecase.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../booking/domain/usecases/book_slot_usecase.dart';
+import '../../../booking/domain/usecases/cancel_booking_usecase.dart';
 import '../../../booking/domain/usecases/get_booking_slots_usecase.dart';
 import '../../../booking/presentation/pages/booking_page.dart';
+import '../../../campus_map/presentation/campus_map_page.dart';
+import 'vyatsu_schedule_page.dart';
 import '../../../qr_pass/domain/usecases/generate_qr_pass_usecase.dart';
 import '../../../qr_pass/presentation/pages/qr_pass_page.dart';
 import '../../domain/entities/lesson_item.dart';
@@ -18,6 +22,7 @@ class HomeSchedulePage extends StatefulWidget {
   final GenerateQrPassUseCase generateQrPassUseCase;
   final GetBookingSlotsUseCase getBookingSlotsUseCase;
   final BookSlotUseCase bookSlotUseCase;
+  final CancelBookingUseCase cancelBookingUseCase;
   final LoginUseCase loginUseCase;
 
   const HomeSchedulePage({
@@ -28,6 +33,7 @@ class HomeSchedulePage extends StatefulWidget {
     required this.generateQrPassUseCase,
     required this.getBookingSlotsUseCase,
     required this.bookSlotUseCase,
+    required this.cancelBookingUseCase,
     required this.loginUseCase,
   });
 
@@ -93,6 +99,27 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
         groupName: widget.user.groupName,
         dayOfWeek: _selectedDay,
       );
+      if (_selectedDay == _todayDayCode()) {
+        await ReminderService.requestPermission();
+        final now = DateTime.now();
+        for (final lesson in snapshot.lessons) {
+          final range = _lessonRangeMinutes(lesson.timeRange);
+          if (range == null) continue;
+          final start = DateTime(
+              now.year, now.month, now.day, range.$1 ~/ 60, range.$1 % 60);
+          if (!start.isAfter(now)) continue;
+          var remindAt = start.subtract(const Duration(hours: 1));
+          if (!remindAt.isAfter(now))
+            remindAt = now.add(const Duration(minutes: 1));
+          await ReminderService.schedule(
+            id: ReminderService.stableId('lesson-${lesson.id}'),
+            at: remindAt,
+            title: 'Пара скоро начнётся',
+            body:
+                '${lesson.subject} — ${lesson.timeRange}, ${lesson.building}, ауд. ${lesson.room}',
+          );
+        }
+      }
       if (!mounted) return;
       setState(() {
         _snapshot = snapshot;
@@ -129,6 +156,12 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
     );
   }
 
+  void _openCampusMap(String? building) {
+    Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => CampusMapPage(initialBuilding: building),
+    ));
+  }
+
   Future<void> _openReportErrorDialog(LessonItem lesson) async {
     final controller = TextEditingController();
     final sent = await showDialog<bool>(
@@ -152,7 +185,8 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
                     controller: controller,
                     maxLines: 3,
                     decoration: const InputDecoration(
-                      hintText: 'Например: неверная аудитория или преподаватель',
+                      hintText:
+                          'Например: неверная аудитория или преподаватель',
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -169,14 +203,14 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
                   onPressed: sending
                       ? null
                       : () async {
-                    setDialogState(() => sending = true);
-                    final ok = await widget.reportScheduleErrorUseCase(
-                      lessonId: lesson.id,
-                      comment: controller.text,
-                    );
-                    if (!dialogContext.mounted) return;
-                    Navigator.of(dialogContext).pop(ok);
-                  },
+                          setDialogState(() => sending = true);
+                          final ok = await widget.reportScheduleErrorUseCase(
+                            lessonId: lesson.id,
+                            comment: controller.text,
+                          );
+                          if (!dialogContext.mounted) return;
+                          Navigator.of(dialogContext).pop(ok);
+                        },
                   child: const Text('Отправить'),
                 ),
               ],
@@ -228,8 +262,7 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
     final allTodayFinished =
         _isSelectedToday && lessons.isNotEmpty && activeOrUpcoming.isEmpty;
 
-    final primaryLesson =
-    _isSelectedToday && activeOrUpcoming.isNotEmpty
+    final primaryLesson = _isSelectedToday && activeOrUpcoming.isNotEmpty
         ? activeOrUpcoming.first
         : null;
     final secondaryLessons = _isSelectedToday
@@ -240,6 +273,14 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
       appBar: AppBar(
         title: const Text('SmartCampus — Расписание'),
         actions: [
+          IconButton(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+              builder: (_) =>
+                  VyatsuSchedulePage(initialGroup: widget.user.groupName),
+            )),
+            tooltip: 'Официальное расписание ВятГУ',
+            icon: const Icon(Icons.public),
+          ),
           IconButton(
             onPressed: _logout,
             tooltip: 'Выйти',
@@ -276,9 +317,9 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
                                     .textTheme
                                     .titleMedium
                                     ?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: const Color(0xFF0C4A6E),
-                                ),
+                                      fontWeight: FontWeight.bold,
+                                      color: const Color(0xFF0C4A6E),
+                                    ),
                               ),
                               const SizedBox(height: 2),
                               Text(
@@ -298,11 +339,11 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
                               MaterialPageRoute<void>(
                                 builder: (_) => QrPassPage(
                                   generateQrPassUseCase:
-                                  widget.generateQrPassUseCase,
+                                      widget.generateQrPassUseCase,
                                   userId: widget.user.id,
                                   holderName: widget.user.fullName,
                                   holderStatus:
-                                  'Студент • ${widget.user.course} (${widget.user.groupName})',
+                                      'Студент • ${widget.user.course} (${widget.user.groupName})',
                                 ),
                               ),
                             );
@@ -326,9 +367,9 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
                               onSelected: _isLoading
                                   ? null
                                   : (_) {
-                                setState(() => _selectedDay = day);
-                                _loadSchedule();
-                              },
+                                      setState(() => _selectedDay = day);
+                                      _loadSchedule();
+                                    },
                             ),
                           );
                         }).toList(),
@@ -347,7 +388,7 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
                         ),
                         child: Text(
                           '${_snapshot!.serviceWarning ?? 'Сервис временно недоступен'}. '
-                              'Показаны сохраненные данные (${_formatTime(_snapshot!.lastUpdated)}).',
+                          'Показаны сохраненные данные (${_formatTime(_snapshot!.lastUpdated)}).',
                         ),
                       ),
                     ],
@@ -374,94 +415,92 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
                         ),
                       )
                     else if (lessons.isEmpty)
-                        Card(
-                          color: Colors.white,
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Text(
-                              'На выбранный день ($_selectedDay) занятий нет.',
-                              style: const TextStyle(color: Color(0xFF0369A1)),
+                      Card(
+                        color: Colors.white,
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text(
+                            'На выбранный день ($_selectedDay) занятий нет.',
+                            style: const TextStyle(color: Color(0xFF0369A1)),
+                          ),
+                        ),
+                      )
+                    else ...[
+                      if (allTodayFinished) ...[
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFE0F2FE),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: const Color(0xFF0284C7)),
+                          ),
+                          child: const Text(
+                            'На сегодня пары уже прошли.',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: Color(0xFF0C4A6E),
                             ),
                           ),
-                        )
-                      else ...[
-                          if (allTodayFinished) ...[
-                            Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFE0F2FE),
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(color: const Color(0xFF0284C7)),
-                              ),
-                              child: const Text(
-                                'На сегодня пары уже прошли.',
-                                style: TextStyle(
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      if (primaryLesson != null) ...[
+                        const Text(
+                          'СЕЙЧАС / СЛЕДУЮЩАЯ ПАРА',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            color: Color(0xFF0369A1),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        _PrimaryLessonCard(
+                          lesson: primaryLesson,
+                          onMapPressed: () =>
+                              _openCampusMap(primaryLesson.building),
+                          onErrorPressed: () =>
+                              _openReportErrorDialog(primaryLesson),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      Text(
+                        _isSelectedToday
+                            ? 'РАСПИСАНИЕ НА СЕГОДНЯ ($_selectedDay)'
+                            : 'РАСПИСАНИЕ НА $_selectedDay',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF0369A1),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ...secondaryLessons.map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Card(
+                            color: Colors.white,
+                            child: ListTile(
+                              title: Text(
+                                item.subject,
+                                style: const TextStyle(
                                   fontWeight: FontWeight.w600,
-                                  color: Color(0xFF0C4A6E),
                                 ),
                               ),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-                          if (primaryLesson != null) ...[
-                            const Text(
-                              'СЕЙЧАС / СЛЕДУЮЩАЯ ПАРА',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF0369A1),
+                              subtitle: Text(
+                                '${item.timeRange} • ${item.lessonType}\n'
+                                '${item.building}, ${item.room} • ${item.teacher}',
                               ),
-                            ),
-                            const SizedBox(height: 8),
-                            _PrimaryLessonCard(
-                              lesson: primaryLesson,
-                              onMapPressed: () => _openStub(
-                                'Карта кампуса (заглушка)',
-                                'Переход к точке: ${primaryLesson.building}, ${primaryLesson.room}.',
-                              ),
-                              onErrorPressed: () =>
-                                  _openReportErrorDialog(primaryLesson),
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                          Text(
-                            _isSelectedToday
-                                ? 'РАСПИСАНИЕ НА СЕГОДНЯ ($_selectedDay)'
-                                : 'РАСПИСАНИЕ НА $_selectedDay',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: Color(0xFF0369A1),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          ...secondaryLessons.map(
-                                (item) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Card(
-                                color: Colors.white,
-                                child: ListTile(
-                                  title: Text(
-                                    item.subject,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    '${item.timeRange} • ${item.lessonType}\n'
-                                        '${item.building}, ${item.room} • ${item.teacher}',
-                                  ),
-                                  isThreeLine: true,
-                                  trailing: IconButton(
-                                    icon: const Icon(Icons.warning_amber_outlined),
-                                    tooltip: 'Ошибка',
-                                    onPressed: () => _openReportErrorDialog(item),
-                                  ),
-                                ),
+                              isThreeLine: true,
+                              trailing: IconButton(
+                                icon: const Icon(Icons.warning_amber_outlined),
+                                tooltip: 'Ошибка',
+                                onPressed: () => _openReportErrorDialog(item),
                               ),
                             ),
                           ),
-                        ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     const Text(
                       'БЫСТРЫЕ ДЕЙСТВИЯ',
@@ -496,8 +535,10 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
                                   MaterialPageRoute<void>(
                                     builder: (_) => BookingPage(
                                       getSlotsUseCase:
-                                      widget.getBookingSlotsUseCase,
+                                          widget.getBookingSlotsUseCase,
                                       bookSlotUseCase: widget.bookSlotUseCase,
+                                      cancelBookingUseCase:
+                                          widget.cancelBookingUseCase,
                                       userId: widget.user.id,
                                     ),
                                   ),
@@ -547,8 +588,8 @@ class _PrimaryLessonCard extends StatelessWidget {
                 Text(
                   lesson.timeRange,
                   style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                        fontWeight: FontWeight.bold,
+                      ),
                 ),
                 Chip(
                   label: Text(lesson.lessonType),
@@ -560,8 +601,8 @@ class _PrimaryLessonCard extends StatelessWidget {
             Text(
               lesson.subject,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+                    fontWeight: FontWeight.bold,
+                  ),
             ),
             const SizedBox(height: 4),
             Text('${lesson.building}, ${lesson.room} • ${lesson.teacher}'),
