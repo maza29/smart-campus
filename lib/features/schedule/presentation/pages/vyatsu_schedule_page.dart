@@ -84,13 +84,15 @@ class _VyatsuSchedulePageState extends State<VyatsuSchedulePage> {
     try {
       await _platform.invokeMethod<bool>('openUrl', {'url': url});
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Не удалось открыть PDF расписания')));
+      }
     } on MissingPluginException {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: SelectableText(url)));
+      }
     }
   }
 

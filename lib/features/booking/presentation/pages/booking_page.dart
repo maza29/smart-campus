@@ -91,8 +91,9 @@ class _BookingPageState extends State<BookingPage> {
           time.length > 1 ? int.tryParse(time[1]) ?? 0 : 0);
       if (!start.isAfter(now)) start = start.add(const Duration(days: 1));
       var remindAt = start.subtract(const Duration(minutes: 10));
-      if (!remindAt.isAfter(now))
+      if (!remindAt.isAfter(now)) {
         remindAt = now.add(const Duration(minutes: 1));
+      }
       await ReminderService.schedule(
         id: ReminderService.stableId('booking-${slot.id}'),
         at: remindAt,
