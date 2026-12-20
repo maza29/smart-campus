@@ -8,7 +8,6 @@ import '../../../booking/domain/usecases/cancel_booking_usecase.dart';
 import '../../../booking/domain/usecases/get_booking_slots_usecase.dart';
 import '../../../booking/presentation/pages/booking_page.dart';
 import '../../../campus_map/presentation/campus_map_page.dart';
-import 'vyatsu_schedule_page.dart';
 import '../../../qr_pass/domain/usecases/generate_qr_pass_usecase.dart';
 import '../../../qr_pass/presentation/pages/qr_pass_page.dart';
 import '../../domain/entities/lesson_item.dart';
