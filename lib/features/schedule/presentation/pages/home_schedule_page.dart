@@ -8,7 +8,6 @@ import '../../../booking/domain/usecases/cancel_booking_usecase.dart';
 import '../../../booking/domain/usecases/get_booking_slots_usecase.dart';
 import '../../../booking/presentation/pages/booking_page.dart';
 import '../../../campus_map/presentation/campus_map_page.dart';
-import 'vyatsu_schedule_page.dart';
 import '../../../qr_pass/domain/usecases/generate_qr_pass_usecase.dart';
 import '../../../qr_pass/presentation/pages/qr_pass_page.dart';
 import '../../domain/entities/lesson_item.dart';
@@ -275,14 +274,6 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
       appBar: AppBar(
         title: const Text('SmartCampus — Расписание'),
         actions: [
-          IconButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) =>
-                  VyatsuSchedulePage(initialGroup: widget.user.groupName),
-            )),
-            tooltip: 'Официальное расписание ВятГУ',
-            icon: const Icon(Icons.public),
-          ),
           IconButton(
             onPressed: _logout,
             tooltip: 'Выйти',
