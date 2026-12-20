@@ -12,7 +12,7 @@ import 'features/booking/domain/usecases/get_booking_slots_usecase.dart';
 import 'features/qr_pass/data/repositories/mock_qr_pass_repository.dart';
 import 'features/qr_pass/domain/usecases/generate_qr_pass_usecase.dart';
 import 'features/schedule/data/datasources/memory_schedule_local_datasource.dart';
-import 'features/schedule/data/datasources/mock_schedule_remote_datasource.dart';
+import 'features/schedule/data/datasources/vyatsu_schedule_remote_datasource.dart';
 import 'features/schedule/data/repositories/schedule_repository_impl.dart';
 import 'features/schedule/domain/usecases/get_schedule_usecase.dart';
 import 'features/schedule/domain/usecases/report_schedule_error_usecase.dart';
@@ -25,7 +25,7 @@ void main() {
   final loginUseCase = LoginUseCase(authRepository);
 
   final scheduleRepository = ScheduleRepositoryImpl(
-    remote: MockScheduleRemoteDataSource(),
+    remote: VyatsuScheduleRemoteDataSource(),
     local: MemoryScheduleLocalDataSource(),
   );
   final getScheduleUseCase = GetScheduleUseCase(scheduleRepository);
