@@ -109,8 +109,9 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
               now.year, now.month, now.day, range.$1 ~/ 60, range.$1 % 60);
           if (!start.isAfter(now)) continue;
           var remindAt = start.subtract(const Duration(hours: 1));
-          if (!remindAt.isAfter(now))
+          if (!remindAt.isAfter(now)) {
             remindAt = now.add(const Duration(minutes: 1));
+          }
           await ReminderService.schedule(
             id: ReminderService.stableId('lesson-${lesson.id}'),
             at: remindAt,
