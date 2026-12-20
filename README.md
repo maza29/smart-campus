@@ -1,16 +1,28 @@
-# smart_campus
+# SmartCampus
 
-A new Flutter project.
+## Запуск приложения с backend
 
-## Getting Started
+Backend в [`backend/README.md`](backend/README.md) использует SQLite: отдельный сервер базы данных устанавливать не нужно.
 
-This project is a starting point for a Flutter application.
+```bash
+cd backend
+python3 server.py
+```
 
-A few resources to get you started if this is your first Flutter project:
+В другом терминале запустите Flutter:
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+```bash
+flutter run --dart-define=SMARTCAMPUS_API=http://10.0.2.2:8080
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+`10.0.2.2` — адрес компьютера из Android-эмулятора. Для физического телефона укажите локальный IP компьютера. Без `SMARTCAMPUS_API` останутся демонстрационные локальные данные. В SQLite при первом запуске импортируются три демо-аккаунта из mock-файла.
+
+Backend хранит пользователей, сессии и брони; приложение поддерживает создание и отмену брони. На экране расписания кнопка с глобусом показывает найденные на сайте ВятГУ группы и недельные PDF-файлы. Данные расписания пока не разбираются до отдельных уроков в Flutter: для обычного экрана остаётся mock-расписание, а реальный PDF можно открыть из списка источников.
+
+## Уведомления и карта
+
+На Android планируются локальные напоминания о парах (за час) и начале брони (примерно за 10 минут). Удалённые push-уведомления с сервера требуют Firebase Cloud Messaging и ключей Firebase-проекта.
+
+Экран «Карта кампуса» доступен по кнопке «На карте». Для главного корпуса используется фотография [Cthuttdbx / Wikimedia Commons](https://commons.wikimedia.org/wiki/File:%D0%92%D1%8F%D1%82%D1%81%D0%BA%D0%B8%D0%B9_%D0%B3%D0%BE%D1%81%D1%83%D0%B4%D0%B0%D1%80%D1%81%D1%82%D0%B2%D0%B5%D0%BD%D0%BD%D1%8B%D0%B9_%D1%83%D0%BD%D0%B8%D0%B2%D0%B5%D1%80%D1%81%D0%B8%D1%82%D0%B5%D1%82.JPG), лицензия CC BY-SA 3.0; для других корпусов пока оставлены слоты под подтверждённые командой изображения.
+
+Перед запуском в интернете замените локальный HTTP на HTTPS; текущая конфигурация cleartext нужна только для разработки на локальной сети.

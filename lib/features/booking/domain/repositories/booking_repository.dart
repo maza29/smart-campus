@@ -9,4 +9,6 @@ abstract interface class BookingRepository {
     required String slotId,
     required String userId,
   });
+
+  Future<bool> cancelBooking({required String slotId, required String userId});
 }

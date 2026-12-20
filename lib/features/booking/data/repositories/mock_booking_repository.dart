@@ -73,4 +73,22 @@ class MockBookingRepository implements BookingRepository {
     _slots[index] = updated;
     return BookingSuccess(updated);
   }
+
+  @override
+  Future<bool> cancelBooking(
+      {required String slotId, required String userId}) async {
+    final index =
+        _slots.indexWhere((s) => s.id == slotId && s.bookedByUserId == userId);
+    if (index < 0) return false;
+    final current = _slots[index];
+    _slots[index] = BookingSlot(
+      id: current.id,
+      roomName: current.roomName,
+      building: current.building,
+      capacityInfo: current.capacityInfo,
+      timeRange: current.timeRange,
+      isBooked: false,
+    );
+    return true;
+  }
 }
