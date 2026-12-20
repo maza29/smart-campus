@@ -276,14 +276,6 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
         title: const Text('SmartCampus — Расписание'),
         actions: [
           IconButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
-              builder: (_) =>
-                  VyatsuSchedulePage(initialGroup: widget.user.groupName),
-            )),
-            tooltip: 'Официальное расписание ВятГУ',
-            icon: const Icon(Icons.public),
-          ),
-          IconButton(
             onPressed: _logout,
             tooltip: 'Выйти',
             icon: const Icon(Icons.logout),

@@ -36,37 +36,30 @@ def load_target_groups() -> list[str]:
 
 
 def find_pdf_links(session: requests.Session, groups: list[str]) -> dict[str, str]:
-    """Ищет ссылки на PDF-расписания для нужных групп на страницах факультетов ВятГУ."""
+    """Ищет ссылки на PDF-расписания в блоках listPeriod рядом с названием группы."""
     resp = session.get(BASE_URL, timeout=20)
     resp.raise_for_status()
     soup = BeautifulSoup(resp.text, "html.parser")
 
-    faculty_links = []
-    for a in soup.find_all("a", href=True):
-        href = a["href"]
-        if "raspisanie" in href.lower() or "list_groups" in href.lower() or "fakultet" in href.lower():
-            faculty_links.append(urljoin(BASE_URL, href))
-
     found: dict[str, str] = {}
     remaining = set(groups)
 
-    for url in [BASE_URL] + list(dict.fromkeys(faculty_links)):
+    for div in soup.find_all("div"):
         if not remaining:
             break
-        try:
-            page = session.get(url, timeout=15)
-            page.raise_for_status()
-        except Exception:
-            continue
-
-        page_soup = BeautifulSoup(page.text, "html.parser")
-        for a in page_soup.find_all("a", href=True):
-            text = a.get_text(" ", strip=True)
-            href = a["href"]
-            for grp in list(remaining):
-                if grp in text and ".pdf" in href.lower():
-                    found[grp] = urljoin(url, href)
-                    remaining.remove(grp)
+        text = div.get_text(" ", strip=True)
+        if text in remaining:
+            period_div = div.find_next_sibling("div", class_="listPeriod")
+            if not period_div:
+                continue
+            pdf_anchors = [
+                a for a in period_div.find_all("a", href=True)
+                if ".pdf" in a["href"].lower()
+            ]
+            if pdf_anchors:
+                # Свежая неделя на сайте ВятГУ идёт первой в списке
+                found[text] = urljoin(BASE_URL, pdf_anchors[0]["href"])
+                remaining.remove(text)
     return found
 
 
@@ -123,20 +116,22 @@ def parse_pdf_schedule(pdf_bytes: bytes, group_name: str) -> dict[str, list[dict
                 for row in table:
                     if not row or len(row) < 3:
                         continue
-                    day_cell = (row[0] or "").lower()
-                    time_cell = (row[1] or "").strip()
+                    raw_day = (row[0] or "").lower()
+                    day_compact = re.sub(r"\s+", "", raw_day)
+                    day_reversed = day_compact[::-1]
+
+                    time_cell = re.sub(r"\s+", "", row[1] or "")
                     info_cell = (row[2] or "").strip()
 
                     for ru_day, code in DAY_MAP.items():
-                        if ru_day in day_cell:
-                            # Берём первую неделю из PDF, чтобы не дублировать дни
+                        if ru_day in day_compact or ru_day in day_reversed:
                             if code in seen_days and current_day != code:
                                 return week
                             current_day = code
                             seen_days.add(code)
                             break
 
-                    if current_day and re.match(r"\d{2}:\d{2}\s*-\s*\d{2}:\d{2}", time_cell) and info_cell:
+                    if current_day and re.match(r"\d{2}:\d{2}-\d{2}:\d{2}", time_cell) and info_cell:
                         idx = len(week[current_day]) + 1
                         week[current_day].append(
                             parse_cell_text(info_cell, group_name, current_day, idx, time_cell)
