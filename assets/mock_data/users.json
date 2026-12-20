@@ -5,7 +5,7 @@
     "password": "artem",
     "fullName": "Смирнов Артём Алексеевич",
     "role": "student",
-    "groupName": "ИВТ6-1305",
+    "groupName": "ИВТб-1305-06-00",
     "course": "1 курс"
   },
   {
@@ -14,8 +14,8 @@
     "password": "valeria",
     "fullName": "Ковалёва Валерия Евгеньевна",
     "role": "student",
-    "groupName": "ПИ6-4402",
-    "course": "4 курс"
+    "groupName": "БТб-2101-03-00",
+    "course": "2 курс"
   },
   {
     "id": "u-maxim",
@@ -23,7 +23,7 @@
     "password": "maxim",
     "fullName": "Орлов Максим Олегович",
     "role": "student",
-    "groupName": "ПМИ6-3301",
-    "course": "3 курс"
+    "groupName": "ЮРб-4901-01-00",
+    "course": "4 курс"
   }
 ]
