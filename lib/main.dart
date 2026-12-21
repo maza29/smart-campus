@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'core/api_session.dart';
 import 'features/auth/data/repositories/api_auth_repository.dart';
-import 'features/auth/data/repositories/asset_auth_repository.dart';
+import 'features/auth/data/repositories/sqlite_auth_repository.dart';
 import 'features/auth/domain/usecases/login_usecase.dart';
 import 'features/auth/presentation/pages/login_page.dart';
-import 'features/booking/data/repositories/mock_booking_repository.dart';
 import 'features/booking/data/repositories/api_booking_repository.dart';
+import 'features/booking/data/repositories/sqlite_booking_repository.dart';
 import 'features/booking/domain/usecases/book_slot_usecase.dart';
 import 'features/booking/domain/usecases/cancel_booking_usecase.dart';
 import 'features/booking/domain/usecases/get_booking_slots_usecase.dart';
@@ -19,9 +19,11 @@ import 'features/schedule/domain/usecases/report_schedule_error_usecase.dart';
 import 'features/schedule/presentation/pages/home_schedule_page.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
   final useBackend = ApiSession.baseUrl.isNotEmpty;
   final authRepository =
-      useBackend ? ApiAuthRepository() : AssetAuthRepository();
+  useBackend ? ApiAuthRepository() : SqliteAuthRepository();
   final loginUseCase = LoginUseCase(authRepository);
 
   final scheduleRepository = ScheduleRepositoryImpl(
@@ -30,12 +32,12 @@ void main() {
   );
   final getScheduleUseCase = GetScheduleUseCase(scheduleRepository);
   final reportScheduleErrorUseCase =
-      ReportScheduleErrorUseCase(scheduleRepository);
+  ReportScheduleErrorUseCase(scheduleRepository);
 
   final generateQrPassUseCase = GenerateQrPassUseCase(MockQrPassRepository());
 
   final bookingRepository =
-      useBackend ? ApiBookingRepository() : MockBookingRepository();
+  useBackend ? ApiBookingRepository() : SqliteBookingRepository();
   final getBookingSlotsUseCase = GetBookingSlotsUseCase(bookingRepository);
   final bookSlotUseCase = BookSlotUseCase(bookingRepository);
   final cancelBookingUseCase = CancelBookingUseCase(bookingRepository);
