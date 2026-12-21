@@ -124,6 +124,39 @@ def schedule_groups():
     return grouped
 
 
+def find_overlap(con, building, room, start, end):
+    return con.execute("""SELECT id,user_id,starts_at FROM bookings
+        WHERE building=? AND room=? AND status='active'
+        AND julianday(starts_at)<julianday(?) AND julianday(ends_at)>julianday(?)
+        ORDER BY CASE WHEN julianday(starts_at)=julianday(?) THEN 0 ELSE 1 END
+        LIMIT 1""", (building, room, end.isoformat(), start.isoformat(),
+        start.isoformat())).fetchone()
+
+
+def reserve(user_id, building, room, start, end):
+    booking_id = "b-" + secrets.token_hex(10)
+    with db() as con:
+        # Serialize the conflict check and insert across concurrent requests.
+        con.execute("BEGIN IMMEDIATE")
+        if find_overlap(con, building, room, start, end):
+            raise sqlite3.IntegrityError("Overlapping reservation")
+        # Legacy schema has a unique constraint even on cancelled rows.
+        con.execute("""DELETE FROM bookings WHERE building=? AND room=?
+            AND starts_at=? AND status='cancelled'""",
+            (building, room, start.isoformat()))
+        con.execute("INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?)",
+            (booking_id, user_id, building, room, start.isoformat(),
+             end.isoformat(), "active", now_iso()))
+    return booking_id
+
+
+def validate_interval(building, room, start, end):
+    if (not building or not room or start.utcoffset() is None
+            or end.utcoffset() is None or end <= start
+            or start <= datetime.now(timezone.utc)):
+        raise ValueError("Invalid booking interval")
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "SmartCampus/1.0"
 
@@ -199,13 +232,12 @@ class Handler(BaseHTTPRequestHandler):
                     start = today + timedelta(hours=offset)
                     end = start + timedelta(hours=1)
                     room = "1-104"
-                    booked = con.execute("""SELECT id,user_id FROM bookings WHERE building=? AND room=?
-                        AND starts_at=? AND status='active'""", (building, room, start.isoformat())).fetchone()
+                    booked = find_overlap(con, building, room, start, end)
                     slots.append({"id": f"{building}|{room}|{start.isoformat()}",
                         "roomName": "Коворкинг «Точка кипения» (1-104)", "building": building,
                         "capacityInfo": "до 6 чел. • Wi-Fi, розетки",
                         "timeRange": f"{start.astimezone().strftime('%H:%M')} – {end.astimezone().strftime('%H:%M')}",
-                        "isBooked": bool(booked), "bookedByUserId": booked["user_id"] if booked and current and booked["user_id"] == current["id"] else None})
+                        "isBooked": bool(booked), "bookedByUserId": booked["user_id"] if booked and current and booked["user_id"] == current["id"] and datetime.fromisoformat(booked["starts_at"]) == start else None})
             return self.send_json(200, {"items": slots})
         return self.send_json(404, {"error": "Маршрут не найден"})
 
@@ -213,6 +245,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             data = self.read_json()
+            if not isinstance(data, dict):
+                raise ValueError("Expected JSON object")
         except Exception:
             return self.send_json(400, {"error": "Некорректный JSON"})
         if path in ("/api/register", "/api/login"):
@@ -245,19 +279,19 @@ class Handler(BaseHTTPRequestHandler):
             user = self.user()
             if not user:
                 return self.send_json(401, {"error": "Требуется вход"})
-            building, room = str(data.get("building", "")).strip(), str(data.get("room", "")).strip()
+            building = data.get("building")
+            room = data.get("room")
             try:
                 start = datetime.fromisoformat(str(data["startsAt"]).replace("Z", "+00:00"))
                 end = datetime.fromisoformat(str(data["endsAt"]).replace("Z", "+00:00"))
-                if not building or not room or end <= start:
+                if not isinstance(building, str) or not isinstance(room, str):
                     raise ValueError()
+                building, room = building.strip(), room.strip()
+                validate_interval(building, room, start, end)
             except (KeyError, ValueError, TypeError):
                 return self.send_json(400, {"error": "Нужны корпус, аудитория и корректный интервал времени"})
-            booking_id = "b-" + secrets.token_hex(10)
             try:
-                with db() as con:
-                    con.execute("INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?)", (booking_id, user["id"], building,
-                        room, start.isoformat(), end.isoformat(), "active", now_iso()))
+                booking_id = reserve(user["id"], building, room, start, end)
             except sqlite3.IntegrityError:
                 return self.send_json(409, {"error": "Это время уже забронировано"})
             return self.send_json(201, {"id": booking_id, "building": building, "room": room,
@@ -270,13 +304,12 @@ class Handler(BaseHTTPRequestHandler):
                 building, room, start_raw = str(data["slotId"]).split("|", 2)
                 start = datetime.fromisoformat(start_raw)
                 end = start + timedelta(hours=1)
-            except (KeyError, ValueError):
+                building, room = building.strip(), room.strip()
+                validate_interval(building, room, start, end)
+            except (KeyError, ValueError, OverflowError):
                 return self.send_json(400, {"error": "Некорректный слот"})
-            booking_id = "b-" + secrets.token_hex(10)
             try:
-                with db() as con:
-                    con.execute("INSERT INTO bookings VALUES (?,?,?,?,?,?,?,?)", (booking_id, user["id"], building,
-                        room, start.isoformat(), end.isoformat(), "active", now_iso()))
+                booking_id = reserve(user["id"], building, room, start, end)
             except sqlite3.IntegrityError:
                 return self.send_json(409, {"error": "Это время уже забронировано"})
             return self.send_json(201, {"id": booking_id, "building": building, "room": room,
@@ -298,7 +331,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": "Некорректный слот"})
         with db() as con:
             cursor = con.execute("""UPDATE bookings SET status='cancelled' WHERE building=? AND room=?
-                AND starts_at=? AND user_id=? AND status='active'""", (building, room, start, user["id"]))
+                AND julianday(starts_at)=julianday(?) AND user_id=? AND status='active'""", (building, room, start, user["id"]))
         if cursor.rowcount == 0:
             return self.send_json(404, {"error": "Бронь не найдена"})
         return self.send_json(200, {"cancelled": True})
