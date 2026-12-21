@@ -65,7 +65,10 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
     return 'Пн';
   }
 
-  bool get _isSelectedToday => _selectedDay == _todayDayCode();
+  bool get _isSelectedToday {
+    final weekday = DateTime.now().weekday;
+    return weekday >= 1 && weekday <= 6 && _selectedDay == _days[weekday - 1];
+  }
 
   int _parseMinutes(String hhmm) {
     final parts = hhmm.trim().split(':');
@@ -100,7 +103,7 @@ class _HomeSchedulePageState extends State<HomeSchedulePage> {
         groupName: widget.user.groupName,
         dayOfWeek: _selectedDay,
       );
-      if (_selectedDay == _todayDayCode()) {
+      if (_isSelectedToday) {
         await ReminderService.requestPermission();
         final now = DateTime.now();
         for (final lesson in snapshot.lessons) {
